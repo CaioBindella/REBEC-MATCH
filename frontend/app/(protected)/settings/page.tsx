@@ -22,19 +22,20 @@ export default function SettingsPage() {
     await preferencias.definirAlertas(ativos);
   };
 
-  // Direito de exclusão dos dados (LGPD): remove a conta e, em cascata, perfil, respostas,
-  // candidaturas, matches, notificações e mensagens
+  // Direito de eliminação dos dados (LGPD): a API faz a exclusão lógica da conta com anonimização,
+  // apagando dados pessoais, respostas de saúde, notificações e mensagens; candidaturas e matches
+  // permanecem apenas como histórico anônimo
   const handleDeleteAccount = async () => {
     if (!user) return;
     const confirmado = await confirmar(
       'Excluir conta',
-      'Esta ação é permanente: sua conta e todos os seus dados (perfil, respostas, candidaturas e mensagens) serão removidos. Deseja continuar?',
+      'Esta ação é permanente: seus dados pessoais, suas respostas de saúde e suas mensagens serão apagados e você perderá o acesso à conta. O histórico das candidaturas é mantido apenas de forma anônima. Deseja continuar?',
       { textoConfirmar: 'Excluir', destrutivo: true }
     );
     if (!confirmado) return;
     try {
       await apiService.usuario.delete(user.id);
-      avisar('Conta excluída', 'Seus dados foram removidos da plataforma.', logOut);
+      avisar('Conta excluída', 'Seus dados pessoais foram removidos da plataforma.', logOut);
     } catch (error) {
       avisar('Erro', getErrorMessage(error, 'Não foi possível excluir a conta.'));
     }

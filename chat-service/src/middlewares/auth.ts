@@ -16,7 +16,8 @@ export interface RequestAutenticada extends Request {
 
 /**
  * Valida o JWT emitido pela API principal e identifica o usuário pelo login (subject do token).
- * Retorna null se o token for inválido, expirado ou se o usuário não existir mais.
+ * Retorna null se o token for inválido, expirado ou se o usuário não existir mais, o que inclui
+ * contas excluídas (exclusão lógica: a linha permanece, mas com excluido_em preenchido).
  */
 export async function autenticarToken(token: string | undefined): Promise<UsuarioAutenticado | null> {
   const secret = process.env.JWT_SECRET;
@@ -28,9 +29,10 @@ export async function autenticarToken(token: string | undefined): Promise<Usuari
     if (!payload.sub) {
       return null;
     }
-    const [rows]: any = await pool.query('SELECT id, tipo_especifico FROM usuario WHERE login = ?', [
-      payload.sub,
-    ]);
+    const [rows]: any = await pool.query(
+      'SELECT id, tipo_especifico FROM usuario WHERE login = ? AND excluido_em IS NULL',
+      [payload.sub]
+    );
     if (rows.length === 0) {
       return null;
     }

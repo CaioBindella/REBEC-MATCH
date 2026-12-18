@@ -17,7 +17,8 @@ Trabalho de Conclusão de Curso de Engenharia de Computação — Instituto Poli
 - **Candidatura com confirmação mútua (*match*):** o pesquisador aprova e o voluntário confirma.
   Só então o chat é liberado.
 - **Privacidade (LGPD):** pseudonimização por nome fictício, compartilhamento dos dados de perfil
-  apenas com o pesquisador do estudo candidatado e exclusão da conta pelo próprio usuário.
+  apenas com o pesquisador do estudo candidatado e exclusão da conta pelo próprio usuário (exclusão
+  lógica com anonimização: dados pessoais, respostas e mensagens são apagados ou anonimizados).
 - **Chat em tempo real** entre voluntário e pesquisador e central de notificações.
 
 ## Estrutura do repositório

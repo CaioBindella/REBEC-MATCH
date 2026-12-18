@@ -33,7 +33,7 @@ Flyway desta API.
     ├── src/main/java/...     # controller, service, repository, entity, dto, exception, config
     ├── src/main/resources/
     │   ├── application.properties    # sem segredos: tudo vem de variáveis de ambiente
-    │   └── db/migration/             # migrações Flyway V2 a V12
+    │   └── db/migration/             # migrações Flyway V2 a V13
     ├── src/test/java/...     # testes unitários e de integração
     └── .env.example          # modelo das variáveis de ambiente
 ```
