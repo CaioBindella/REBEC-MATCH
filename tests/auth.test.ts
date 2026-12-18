@@ -38,9 +38,12 @@ describe('autenticarToken', () => {
     expect(consulta).not.toHaveBeenCalled();
   });
 
-  it('recusa quando o usuário não existe mais', async () => {
+  it('recusa quando o usuário não existe mais ou teve a conta excluída', async () => {
     consulta.mockResolvedValue([[], []] as never);
     await expect(autenticarToken(token())).resolves.toBeNull();
+    expect(consulta).toHaveBeenCalledWith(expect.stringContaining('excluido_em IS NULL'), [
+      'voluntaria.teste',
+    ]);
   });
 
   it('recusa quando não há token ou o segredo não está configurado', async () => {

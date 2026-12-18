@@ -15,8 +15,12 @@ async function existeMatch(estudoId: number, usuarioA: number, usuarioB: number)
            JOIN voluntario v ON v.id = c.voluntario_id
            JOIN estudo e ON e.id = c.estudo_id
            JOIN pesquisador p ON p.id = e.pesquisador_id
+           JOIN usuario uv ON uv.id = v.usuario_id
+           JOIN usuario up ON up.id = p.usuario_id
           WHERE c.estudo_id = ?
             AND c.status = 'CONCLUIDO'
+            AND uv.excluido_em IS NULL
+            AND up.excluido_em IS NULL
             AND ((v.usuario_id = ? AND p.usuario_id = ?) OR (v.usuario_id = ? AND p.usuario_id = ?))
           LIMIT 1`,
     [estudoId, usuarioA, usuarioB, usuarioB, usuarioA]

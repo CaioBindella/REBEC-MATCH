@@ -118,6 +118,20 @@ describe('envio de mensagem', () => {
     expect(emit).not.toHaveBeenCalled();
   });
 
+  it('só reconhece o match quando nenhuma das duas contas foi excluída', async () => {
+    banco();
+    const { io } = novoSocket();
+
+    await new MensagensController(io as unknown as Server).create(
+      requisicao(VOLUNTARIO, { body: { leitorId: PESQUISADOR, estudoId: ESTUDO, conteudo: 'Olá' } }),
+      resposta() as unknown as Response
+    );
+
+    const verificacao = comandos().find((sql) => sql.startsWith('SELECT 1 FROM candidatura'));
+    expect(verificacao).toContain('uv.excluido_em IS NULL');
+    expect(verificacao).toContain('up.excluido_em IS NULL');
+  });
+
   it('responde 400 para uma mensagem inválida sem consultar o banco', async () => {
     const res = resposta();
 

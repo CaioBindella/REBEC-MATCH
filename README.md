@@ -35,6 +35,7 @@ npm test                  # testes automatizados (Jest), sem necessidade de banc
 npm run format:check      # formatação (Prettier); npm run format corrige
 ```
 
-Os testes ficam em `tests/` e cobrem a validação do token JWT, a validação das mensagens, a exigência
+Os testes ficam em `tests/` e cobrem a validação do token JWT (inclusive a recusa de contas excluídas),
+a validação das mensagens, a exigência
 de _match_ confirmado, a entrega em tempo real, a notificação ao destinatário e o registro de leitura.
 O acesso ao banco de dados é simulado.
