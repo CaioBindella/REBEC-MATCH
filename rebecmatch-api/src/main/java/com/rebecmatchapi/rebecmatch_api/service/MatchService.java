@@ -54,7 +54,7 @@ public class MatchService {
                                 voluntario.getId(), Formulario.ID_FORMULARIO_PERFIL));
 
         return estudoRepository
-                .findByRecruitmentStatusIgnoreCase(StatusRecrutamento.RECRUTANDO.getRotulo())
+                .findVisiveisByRecruitmentStatus(StatusRecrutamento.RECRUTANDO.getRotulo())
                 .stream()
                 .map(
                         estudo -> {
@@ -101,7 +101,7 @@ public class MatchService {
         acessoService.voluntarioDo(usuario);
         LocalDate hoje = LocalDate.now();
         return estudoRepository
-                .findByRecruitmentStatusIgnoreCase(StatusRecrutamento.RECRUTANDO.getRotulo())
+                .findVisiveisByRecruitmentStatus(StatusRecrutamento.RECRUTANDO.getRotulo())
                 .stream()
                 .filter(
                         estudo ->
@@ -157,8 +157,12 @@ public class MatchService {
         if (voluntario.isPresent()) {
             return matchResultRepository.findByVoluntarioId(voluntario.get().getId());
         }
-        return matchResultRepository.findByEstudoPesquisadorId(
-                acessoService.pesquisadorDo(usuario).getId());
+        // Matches com voluntários que excluíram a conta permanecem no banco, mas não são listados
+        return matchResultRepository
+                .findByEstudoPesquisadorId(acessoService.pesquisadorDo(usuario).getId())
+                .stream()
+                .filter(m -> !m.getVoluntario().getUsuario().isExcluido())
+                .toList();
     }
 
     @Transactional(readOnly = true)

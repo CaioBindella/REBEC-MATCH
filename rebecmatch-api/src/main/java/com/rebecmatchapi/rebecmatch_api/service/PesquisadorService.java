@@ -26,6 +26,8 @@ public class PesquisadorService {
 
     @Transactional(readOnly = true)
     public List<Pesquisador> listAll() {
-        return pesquisadorRepository.findAll();
+        return pesquisadorRepository.findAll().stream()
+                .filter(p -> !p.getUsuario().isExcluido())
+                .toList();
     }
 }

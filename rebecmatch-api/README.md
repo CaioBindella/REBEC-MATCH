@@ -31,8 +31,9 @@ O arquivo `.env` é lido automaticamente pela aplicação; variáveis de ambient
 ```
 
 O esquema do banco é criado e evoluído pelas migrações Flyway (`src/main/resources/db/migration`,
-V2 a V12), incluindo a carga do vocabulário controlado de doenças (V11) e o formulário de perfil
-com seções e opções de resposta (V12). O Hibernate apenas valida
+V2 a V13), incluindo a carga do vocabulário controlado de doenças (V11), o formulário de perfil
+com seções e opções de resposta (V12) e a coluna `excluido_em` da exclusão lógica de contas (V13).
+O Hibernate apenas valida
 o mapeamento (`ddl-auto=validate`).
 
 Com Docker (MySQL 8, API e phpMyAdmin), a partir da pasta raiz do repositório:
@@ -51,4 +52,4 @@ docker compose --env-file rebecmatch-api/.env up --build
 
 Testes unitários (elegibilidade, alertas de exclusão, normalizações, CEP e regiões, JWT) e de
 integração sobre a API completa (fluxo de candidatura e match, afinidade por estado e região, regras
-de acesso, importação do XML), executados em banco H2 em memória.
+de acesso, exclusão lógica da conta, importação do XML), executados em banco H2 em memória.

@@ -9,10 +9,15 @@ import com.rebecmatchapi.rebecmatch_api.entity.enums.TipoEspecifico;
 import com.rebecmatchapi.rebecmatch_api.exception.BadRequestException;
 import com.rebecmatchapi.rebecmatch_api.exception.BusinessException;
 import com.rebecmatchapi.rebecmatch_api.exception.ResourceNotFoundException;
+import com.rebecmatchapi.rebecmatch_api.repository.NotificacaoRepository;
 import com.rebecmatchapi.rebecmatch_api.repository.PesquisadorRepository;
+import com.rebecmatchapi.rebecmatch_api.repository.RespostaRepository;
 import com.rebecmatchapi.rebecmatch_api.repository.UsuarioRepository;
 import com.rebecmatchapi.rebecmatch_api.repository.VoluntarioRepository;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +29,9 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final PesquisadorRepository pesquisadorRepository;
     private final VoluntarioRepository voluntarioRepository;
+    private final RespostaRepository respostaRepository;
+    private final NotificacaoRepository notificacaoRepository;
+    private final JdbcTemplate jdbcTemplate;
     private final CepService cepService;
 
     /**
@@ -139,12 +147,59 @@ public class UsuarioService {
     }
 
     /**
-     * Exclui a conta e, em cascata, o perfil, as respostas, candidaturas, matches, notificações e
-     * mensagens associadas (direito de exclusão dos dados previsto na LGPD).
+     * Exclusão lógica da conta (soft delete com anonimização), que atende ao direito de eliminação
+     * dos dados previsto na LGPD sem apagar o histórico dos estudos. A linha de usuário permanece,
+     * marcada com a data de exclusão, mas:
+     *
+     * <ul>
+     *   <li>os dados pessoais são anonimizados (nome, e-mail, login, senha, documento, telefone,
+     *       endereço, CEP, data de nascimento e sexo);
+     *   <li>as respostas do formulário de perfil (dados de saúde), as notificações e as mensagens
+     *       do usuário são removidas;
+     *   <li>o perfil, as candidaturas e os matches são mantidos, ligados apenas ao nome fictício;
+     *   <li>os estudos de um pesquisador excluído deixam de aparecer nas buscas e de aceitar
+     *       candidaturas.
+     * </ul>
      */
     @Transactional
     public void deleteUser(Integer id) {
-        usuarioRepository.delete(getUserById(id));
+        Usuario usuario = getUserById(id);
+        if (usuario.isExcluido()) {
+            return;
+        }
+
+        Voluntario voluntario = usuario.getVoluntario();
+        if (voluntario != null) {
+            respostaRepository.deleteAll(respostaRepository.findByVoluntarioId(voluntario.getId()));
+        }
+        notificacaoRepository.deleteAll(
+                notificacaoRepository.findByUsuarioIdOrderByDataCriacaoDesc(id));
+        // A tabela mensagem pertence ao serviço de chat e não é mapeada como entidade JPA
+        jdbcTemplate.update("DELETE FROM mensagem WHERE autor_id = ? OR leitor_id = ?", id, id);
+
+        anonimizar(usuario);
+        usuario.setExcluidoEm(LocalDateTime.now());
+        usuarioRepository.save(usuario);
+    }
+
+    /**
+     * Substitui os dados pessoais por valores que não identificam ninguém. Login e e-mail recebem
+     * marcadores únicos, exigidos pelas restrições de unicidade, e a senha passa a ser aleatória;
+     * com isso, nenhum token emitido antes da exclusão volta a corresponder a uma conta ativa.
+     */
+    private void anonimizar(Usuario usuario) {
+        String marcador = "excluido-" + usuario.getId();
+        usuario.setNome(null);
+        usuario.setSobrenome(null);
+        usuario.setLogin(marcador);
+        usuario.setEmail(marcador + "@conta-excluida.invalid");
+        usuario.setSenha(passwordEncoder.encode(UUID.randomUUID().toString()));
+        usuario.setSexo(null);
+        usuario.setDataNascimento(null);
+        usuario.setTelefone(null);
+        usuario.setCep(null);
+        usuario.setEndereco(null);
+        usuario.setDocumento(null);
     }
 
     private static String vazioComoNulo(String texto) {

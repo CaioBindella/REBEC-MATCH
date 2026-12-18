@@ -55,6 +55,9 @@ public class CandidaturaService {
                         .findById(estudoId)
                         .orElseThrow(() -> new ResourceNotFoundException("Estudo não encontrado."));
 
+        if (pesquisadorExcluido(estudo)) {
+            throw new BusinessException("Este estudo não está mais disponível para candidaturas.");
+        }
         if (!StatusRecrutamento.RECRUTANDO
                 .getRotulo()
                 .equalsIgnoreCase(estudo.getRecruitmentStatus())) {
@@ -98,6 +101,10 @@ public class CandidaturaService {
         if (candidatura.getStatus() != StatusCandidatura.PENDENTE) {
             throw new BusinessException("Esta candidatura não está pendente de análise.");
         }
+        if (voluntarioExcluido(candidatura)) {
+            throw new BusinessException(
+                    "O voluntário excluiu a conta, e esta candidatura não pode mais ser analisada.");
+        }
 
         Integer usuarioVoluntario = candidatura.getVoluntario().getUsuario().getId();
         String titulo = candidatura.getEstudo().getPublicTitle();
@@ -135,6 +142,10 @@ public class CandidaturaService {
         if (candidatura.getStatus() != StatusCandidatura.ACEITO_PELO_PESQUISADOR) {
             throw new BusinessException(
                     "Esta candidatura não está aguardando confirmação do voluntário.");
+        }
+        if (pesquisadorExcluido(candidatura.getEstudo())) {
+            throw new BusinessException(
+                    "O pesquisador responsável excluiu a conta, e este estudo não aceita mais confirmações.");
         }
 
         Integer usuarioPesquisador = usuarioDoPesquisador(candidatura.getEstudo());
@@ -183,7 +194,9 @@ public class CandidaturaService {
             throw new ForbiddenException(
                     "Você só pode consultar candidatos dos seus próprios estudos.");
         }
+        // Candidatos que excluíram a conta deixam de aparecer para o pesquisador
         return candidaturaRepository.findByPesquisadorId(pesquisadorId).stream()
+                .filter(c -> !voluntarioExcluido(c))
                 .map(this::toCandidatoDetalhado)
                 .toList();
     }
@@ -195,7 +208,9 @@ public class CandidaturaService {
                         .findById(estudoId)
                         .orElseThrow(() -> new ResourceNotFoundException("Estudo não encontrado."));
         acessoService.exigirDonoDoEstudo(usuario, estudo);
-        return candidaturaRepository.findByEstudoId(estudoId);
+        return candidaturaRepository.findByEstudoId(estudoId).stream()
+                .filter(c -> !voluntarioExcluido(c))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -242,5 +257,14 @@ public class CandidaturaService {
 
     private Integer usuarioDoPesquisador(Estudo estudo) {
         return estudo.getPesquisador().getUsuario().getId();
+    }
+
+    /** Estudos de um pesquisador que excluiu a conta ficam ocultos e não aceitam candidaturas. */
+    private static boolean pesquisadorExcluido(Estudo estudo) {
+        return estudo.getPesquisador() != null && estudo.getPesquisador().getUsuario().isExcluido();
+    }
+
+    private static boolean voluntarioExcluido(Candidatura candidatura) {
+        return candidatura.getVoluntario().getUsuario().isExcluido();
     }
 }

@@ -37,7 +37,8 @@ public class SecurityFilter extends OncePerRequestFilter {
             String login = tokenService.validateToken(token);
             if (login != null) {
                 UserDetails user = usuarioRepository.findByLogin(login);
-                if (user != null) {
+                // Um token emitido antes da exclusão da conta deixa de valer imediatamente
+                if (user != null && user.isEnabled()) {
                     var authentication =
                             new UsernamePasswordAuthenticationToken(
                                     user, null, user.getAuthorities());

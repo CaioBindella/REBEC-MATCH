@@ -4,6 +4,7 @@ import com.rebecmatchapi.rebecmatch_api.entity.enums.Sexo;
 import com.rebecmatchapi.rebecmatch_api.entity.enums.TipoEspecifico;
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import lombok.Data;
@@ -61,6 +62,13 @@ public class Usuario implements UserDetails {
 
     private boolean tester = false;
 
+    /**
+     * Data da exclusão lógica (soft delete). Enquanto for nula, a conta está ativa; depois de
+     * preenchida, a conta não autentica mais e seus dados pessoais já foram anonimizados.
+     */
+    @Column(name = "excluido_em")
+    private LocalDateTime excluidoEm;
+
     @OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
@@ -108,8 +116,13 @@ public class Usuario implements UserDetails {
         return true;
     }
 
+    /** Contas excluídas logicamente ficam desabilitadas para o Spring Security. */
     @Override
     public boolean isEnabled() {
-        return true;
+        return !isExcluido();
+    }
+
+    public boolean isExcluido() {
+        return excluidoEm != null;
     }
 }

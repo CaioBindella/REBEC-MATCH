@@ -91,13 +91,13 @@ public class EstudoService {
 
     @Transactional(readOnly = true)
     public List<Estudo> getEstudosRecrutando() {
-        return estudoRepository.findByRecruitmentStatusIgnoreCase(
+        return estudoRepository.findVisiveisByRecruitmentStatus(
                 StatusRecrutamento.RECRUTANDO.getRotulo());
     }
 
     @Transactional(readOnly = true)
     public List<Estudo> getAllEstudos() {
-        return estudoRepository.findAll();
+        return estudoRepository.findAllVisiveis();
     }
 
     @Transactional
